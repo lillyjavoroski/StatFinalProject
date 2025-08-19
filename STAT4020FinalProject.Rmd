@@ -1,0 +1,323 @@
+---
+title: 'STAT 4020 Final Project'
+author: "Lilly Javoroski"
+output: 
+  html_document:
+     theme: journal
+     code_download: true
+---
+
+
+
+# Shopping Trends {.tabset}
+
+## Abstract
+
+
+This study focuses on the shopping data representing a typical U.S. Retail store. I want to explore the relationship between items purchased depending on the season. We have a variety of data of items such as jeans, shirts, skirts, ect. where we can see the amount of them purchased in the four seasons: summer, winter, fall, and spring. 
+
+The design of my study is to use a sample of shopping data of around 4000 shoppers. This data is only a small sample of the total amount of shoppers across the U.S. but is a good representation of the average person. I will use and mutate this data to create graphs and test to test out hypothesis. This will be shown in upcoming tabs. 
+
+After preforming the chi-square test we found that there is no relation in this data sample between the season and items purchased. I believe this is due to clearance sales or preparation for an upcoming season. Although we do see warmer clothes being more often bought in the winter and fall seasons, we see some abnormal purchases that skew these results. Hence, there is no relation between these two categories backed up by my analysis.  
+
+
+## Introduction
+
+
+The question of interest is what shopping trends can we see based on the season? This question inquires about the type of clothing purchased in the different seasons of the year. I believe there will be a relationship between these two variables due to clothing needs in warmer and colder months. 
+
+I think this topic will be interesting to dissect because of the obvious nature of the question. You would think that more people would buy warmer clothes in the colder seasons and cooler clothes in the warmer seasons. However, this is not always the case due to clearance sales, preparations, and other factors. So, this question has many variables to its answer so I believe it will be interesting to see if the obvious holds true. 
+
+I plan to use graphical evidence and a chi-square test to analyse the results of our questions. I will create subsets of our original data to compare between the seasons and use graphs to show any discrepancy. I will use the chi-square test to see if there is a statistical relationship between the two categorical values, seasons and items purchased. 
+
+
+```{r, echo = FALSE}
+knitr::include_graphics("Shopping.jpg") #inserting a picture using the knit library
+```
+
+
+
+## Data Collection
+
+
+
+* Data came from Kaggle online data set source from creator Bhadra Mohit
+* Collected from various retail or e-commerce platforms representing typical U.S. consumer trends.
+* Data observes shoppers from all over the United States of any age over 18. The observations include: Age, Gender, Item Purchased, Category, Purchase Amount (USD), Season, and Frequency of Purchases
+
+
+```{r message=FALSE, include=FALSE}
+library(tidyverse) #loading tidyverse which is a collection of r packages we use in every day code
+library(ggpubr) # library that provides customizable plots
+library(rstatix) # library that lets us use statistical test like my chi-square test
+library(knitr) # library that allows us to print tables in a nicer format
+library(kableExtra) # library that allows us to print tables in a nicer format
+library(DT) # library that allows us to print tables in a nicer format
+
+shopping <- read_csv("shopping_trends.csv", col_names = TRUE) # reading in my data set
+
+
+shopping <- shopping %>%
+ select("Age", "Gender", "Item Purchased", "Category", "Purchase Amount (USD)", "Season", "Frequency of Purchases") 
+# my main data set with only the following colummns
+
+shopping_summer <- shopping %>%
+ select("Age", "Gender", "Item Purchased", "Category", "Purchase Amount (USD)", "Season", "Frequency of Purchases") %>%
+  filter(Season == "Summer") %>%
+  filter(Category == "Clothing") 
+# sub data set with only one season and only the clothing items
+
+
+shopping_fall <- shopping %>%
+ select("Age", "Gender", "Item Purchased", "Category", "Purchase Amount (USD)", "Season", "Frequency of Purchases") %>%
+  filter(Season == "Fall") %>%
+  filter(Category == "Clothing")
+# sub data set with only one season and only the clothing items
+
+
+shopping_spring <- shopping %>%
+ select("Age", "Gender", "Item Purchased", "Category", "Purchase Amount (USD)", "Season", "Frequency of Purchases") %>%
+  filter(Season == "Spring") %>%
+  filter(Category == "Clothing")
+# sub data set with only one season and only the clothing items
+
+
+shopping_winter <- shopping %>%
+ select("Age", "Gender", "Item Purchased", "Category", "Purchase Amount (USD)", "Season", "Frequency of Purchases") %>%
+  filter(Season == "Winter") %>%
+  filter(Category == "Clothing")
+# sub data set with only one season and only the clothing items
+```
+
+
+## Final Data Sets
+
+I want to have different sub data sets to compare and contrast the trends per season. Each data set I created can be used to compare since they focus on different aspects of the shopping trends I want to dissect. I used select to delete some unimportant columns and left the ones I wanted to focus on. I also used filter to filter only some groups of data like the clothing category. Below is the full data set followed by the sub-data sets I will be using. The final data set consists of all seasons, while the subsets are only one season per table. I used the filter function for this. 
+
+
+
+
+### Final Data Set
+```{r, echo=FALSE}
+datatable(shopping, options = list(pageLength = 10)) # i found this from the r online book and it is a function that lets us have multiple pages for our tables with a search function as well!! 
+```
+
+### Sub-Data Sets
+
+**Data Set for the Summer Season**
+```{r, echo = FALSE}
+datatable(shopping_summer, options = list(pageLength = 10)) #prints out summer subset with the same function for a neat table
+```
+
+
+**Data Set for the Winter Season**
+```{r, echo = FALSE}
+datatable(shopping_winter, options = list(pageLength = 10)) #prints out winter subset with the same function for a neat table
+```
+
+
+**Data Set for the Fall Season**
+```{r, echo = FALSE}
+datatable(shopping_fall, options = list(pageLength = 10)) #prints out fall subset with the same function for a neat table
+```
+
+
+**Data Set for the Spring Season**
+```{r, echo = FALSE}
+datatable(shopping_spring, options = list(pageLength = 10)) #prints out spring subset with the same function for a neat table
+```
+
+
+
+
+## Defining Variables
+
+* Age - The Age of shoppers in this data set
+* Gender - The gender of shoppers in this data set
+* Item Purchased - The type of item purchased (type of article of clothing)
+* Category - Category of what was purchases (Clothing, Footwear, Accessories, Outerwear) (We will use he clothing category)
+* Purchase Amount (USD) - The cost of the item rounded to the nearest US Dollar
+* Season - The American season that the item was purchased in
+* Frequency of Purchase - How often the shopper makes a purchase
+* Blouse - Nicer shirt for women
+* Fortnightly - Every two weeks
+
+
+## Numerical Data 
+
+### Age
+
+```{r, echo=FALSE}
+shopping %>%
+summarise(`Mean of Age` = mean(Age), # creating a summary table and including the mean, min, max, and standard deviation
+`Min of Age` = min(Age),
+`Max of Age` = max(Age),
+`SD of Age` = sd(Age)) %>%
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE) #printing out neatly
+
+ggplot(shopping, aes(x = Age, fill = "pink")) + geom_bar() + labs(title = "Age of Shoppers", xlab = "Age (in years)", ylab = "Amount of Shoppers") # creating a bar graph of this variable
+```
+
+The ages of shoppers in the data set range from 18 to 70. The average age of shopper is 44 years of age. There is not common trend or shape of age of shopper. It is evenly distributed. The standard deviation is 15.2.
+
+
+### Purchase Amount 
+
+
+
+```{r, echo=FALSE}
+shopping %>%
+summarise(`Mean of Cost` = mean(`Purchase Amount (USD)`), # creating a summary table and including the mean, min, max, and standard deviation
+`Min of Cost` = min(`Purchase Amount (USD)`),
+`Max of Cost` = max(`Purchase Amount (USD)`),
+`SD of Cost` = sd(`Purchase Amount (USD)`))  %>%
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE)
+
+ggplot(shopping, aes(x = `Purchase Amount (USD)`, fill = "pink")) + geom_bar() + labs(title = "Amount/Cost of Item Purchased", xlab = "Amount (in US Dollars)", ylab = "Number of Items Purchased") # creating a bar graph of this variable
+```
+
+
+The range of purchases in the data set range from 20-100 dollars per my filtering. The average purchase amount $59.7. There is not common trend or shape to the purchase amounts. It is evenly distributed. The standard deviation is 23.7.
+
+
+
+
+
+## Categorical Data
+
+### Gender
+
+```{r, echo=FALSE}
+shopping %>%
+  count(Gender)  %>% #using this function to create a frequency table
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE)
+
+ggplot(shopping, aes(x = Gender, fill = "pink")) + geom_bar() + labs(title = "Gender of Shoppers", xlab = "Gender (Male or Female", ylab = "Amount of Shoppers") # creating a bar graph of this variable
+```
+
+
+### Category
+
+```{r, echo=FALSE}
+shopping %>%
+  count(Category)  %>% #using this function to create a frequency table
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE)
+
+ggplot(shopping, aes(x = Category, fill = "pink")) + geom_bar() + labs(title = "Category of Purchases", xlab = "Category") # creating a bar graph of this variable
+```
+
+### Item Purchased
+
+```{r, echo=FALSE}
+shopping %>%
+  count(`Item Purchased`)  %>% #using this function to create a frequency table
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE)
+
+ggplot(shopping, aes(x = `Item Purchased`, fill = "pink")) + geom_bar() + labs(title = "Amount of Types of Items Purchased", xlab = "Type of Item") + theme(axis.text.x = element_text(angle = 90)) # creating a bar graph of this variable with an angle on the x axis so all names can fit
+```
+
+### Season
+
+```{r, echo=FALSE}
+shopping %>%
+  count(Season)  %>% #using this function to create a frequency table
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE) #printing out neatly
+
+ggplot(shopping, aes(x = Season, fill = "pink")) + geom_bar() + labs(title = "Season at Time of Purchases", xlab = "Seasons") # creating a bar graph of this variable
+```
+
+
+### Frequency of Purchases
+
+
+
+```{r, echo=FALSE}
+shopping %>%
+  count(`Frequency of Purchases`)  %>% #using this function to create a frequency table
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE)
+
+ggplot(shopping, aes(x = `Frequency of Purchases`, fill = "pink")) + geom_bar() + labs(title = "How Often Shoppers Shop", xlab = "Time Categories") # creating a bar graph of this variable
+```
+
+
+## Analysis
+
+
+$$ H0  : there \ is \ no \ relationship \ between \ season \ and \ the \ item \ purchased. $$
+$$ HA  : there \ is \ a \ relationship \ between \ season \ and \ the \ item \ purchased. $$
+
+
+### Comparing Data Graphically
+
+
+To first analyze this data we will take a look at the graphical representation of the items purchased during each season. This can help us visualize what items are more frequently purchased depending on the season. This is assuming we are in the part of the U.S. that has all four seasons and the temperature changes normally throughout time. 
+
+
+```{r fig.show='hold', out.width="50%", echo = FALSE}
+
+ggplot(shopping_summer, aes(x = `Item Purchased`, fill = "pink")) + geom_bar() + labs(title = "Items Purchesed in the Summer Season") #creating 4 plots comparing the season and the item purchased.
+#Each is one season with the number of items bought during that whole season. 
+
+ggplot(shopping_winter, aes(x = `Item Purchased`, fill = "pink")) + geom_bar() + labs(title = "Items Purchesed in the Winter Season")
+
+ggplot(shopping_fall, aes(x = `Item Purchased`, fill = "pink")) + geom_bar() + labs(title = "Items Purchesed in the Fall Season")
+
+ggplot(shopping_spring, aes(x = `Item Purchased`, fill = "pink")) + geom_bar() + labs(title = "Items Purchesed in the Spring Season")
+```
+
+
+
+From the above graphs we find some surprising information that is against the shopping trends you would think. For example, in the spring season we see an increase in the amount of sweaters purchased. With summer coming up after spring most people would stray away from buying sweaters in the spring. This could possibly be due to companies putting sweaters on sale to sell them out before they get their summer shipments. The same theory can be applied to the most skirts being purchased in the fall. This could be due to clearance sales or a certain style going around online. None the less, this is not the norm. 
+
+
+### Chi-Square Test
+
+
+To further analyze we will use the chi-square test to compare two categorical variables: items purchased in the different seasons. 
+
+
+```{r, echo = FALSE}
+shopping2 <- shopping %>% #making a new data set to create factor variables so the chi-square test will work
+  mutate(Category = as.factor(`Item Purchased`), Gender = as.factor(Season)) %>%
+  select(`Item Purchased`, Season)
+
+chisq_test(table(shopping2), Season ~ `Item Purchased`) %>% # preforming the chi-square test
+  knitr::kable(align = "c", format="html") %>%
+  kableExtra::kable_styling(full_width = FALSE) # printing out neatly
+```
+
+
+From the results of this test we see the p value is 0.289 which is greater than 0.05 so it is not significant. The chi-square test has failed to reject the null hypothesis. We conclude there is no relation between the season and items purchased from this data set. 
+
+
+
+## Summary
+
+
+As we can see from the previous tab there is no significant relationship between the season and item purchased. We can tell there are some obvious facts like more pants were purchased in the winter due to the colder weather, but there were also some abnormal happenings like more sweaters being purchased in the spring. These abnormalities can be due to sales, holidays, and so many other factors. Due to these factors the season does not always influence what article of clothing is bought. There is definitely a trend of buying warmer clothes in the winter and buying cooler clothes in the summer, but the trend is not strong enough to support a relation from our chi-square test. My hypothesis that there is a relation between these two variables was incorrect. 
+
+Moreover, there are definitely limitations to this study. This sample size is too small to gauge the full extent of the average shopper. We also aren't sure of the exact retail store this sample is from. This can cause the demographic of shoppers to change or income of the shoppers. The cost per item is also limited from $20-$100 dollars which can influence the amount of jeans, t-shirts, and other items purchased that usually cost more or less than this constraint. 
+
+The next steps based on my conclusion would be to look at other aspects of the data to see what is influenced by the time of year. We could look at how much or how often shoppers shop based on the season with holidays affecting those results. This would be interesting to see if Christmas would affect these results. I believe that they would. 
+
+
+## References
+
+Mohit, Bhadra. “Customer Shopping (Latest Trends) Dataset.” Kaggle, https://www.kaggle.com/datasets/bhadramohit/customer-shopping-latest-trends-dataset. Accessed 22 April 2025.
+
+
+## Personal Information
+
+My name is Lilly Javoroski! I am a mathematical sciences major with an emphasis in operational research and management with a minor in nonprofit leadership. I am from Pawleys Island, SC and have lived there my whole life until coming to Clemson. I love the beach and most importantly...I love shopping!!!
+
+```{r, echo=FALSE}
+knitr::include_graphics("IMG_0573.jpg") #inserting a picture
+```
+
